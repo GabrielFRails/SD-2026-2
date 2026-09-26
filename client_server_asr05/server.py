@@ -2,6 +2,7 @@ from datetime import date, timedelta
 import json
 from itertools import cycle
 from socket import AF_INET, SOCK_STREAM, SOL_SOCKET, SO_REUSEADDR, socket
+from threading import Lock, Thread
 
 from constCS import BIND_HOST, PORT
 
@@ -20,6 +21,7 @@ TICKS = [
 ]
 
 tick_stream = cycle(TICKS)
+tick_stream_lock = Lock()
 
 def next_business_day(current_date):
     next_date = current_date + timedelta(days=1)
@@ -35,10 +37,11 @@ def spot_settlement_date(trade_date=None):
 
 def get_tick(pair):
     pair = pair.upper()
-    for _ in range(len(TICKS)):
-        tick = next(tick_stream)
-        if tick["pair"] == pair:
-            return tick
+    with tick_stream_lock:
+        for _ in range(len(TICKS)):
+            tick = next(tick_stream)
+            if tick["pair"] == pair:
+                return tick
     raise ValueError(f"Par de moedas nao suportado: {pair}")
 
 def quote(request):
@@ -130,6 +133,13 @@ def process_request(raw_request):
             "error": str(error),
         }
 
+# A thread termina automaticamente quando esta funcao chega ao return implicito.
+def execute_request(connection, address, raw_request):
+    with connection:
+        print(f"Processing request from {address}")
+        response = process_request(raw_request)
+        connection.sendall(json.dumps(response).encode("utf-8"))
+
 
 def main():
     server_socket = socket(AF_INET, SOCK_STREAM)
@@ -138,20 +148,24 @@ def main():
     server_socket.listen(1)
     print(f"FX Spot server listening on {BIND_HOST}:{PORT}")
 
+    # Sem dados, a thread principal fecha a conexao, pois nenhuma nova thread sera criada.
     while True:
         connection, address = server_socket.accept()
         print(f"Client connected: {address}")
 
-        with connection:
-            data = connection.recv(4096)
-            if not data:
-                continue
+        data = connection.recv(4096)
+        if not data:
+            connection.close()
+            continue
 
-            raw_request = data.decode("utf-8")
-            print(f"Request: {raw_request}")
+        raw_request = data.decode("utf-8")
+        print(f"Request: {raw_request}")
 
-            response = process_request(raw_request)
-            connection.sendall(json.dumps(response).encode("utf-8"))
+        request_thread = Thread(
+            target=execute_request,
+            args=(connection, address, raw_request),
+        )
+        request_thread.start()
 
 if __name__ == "__main__":
     main()
