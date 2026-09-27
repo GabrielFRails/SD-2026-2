@@ -39,6 +39,30 @@ if 'PrinterPrx' not in _M_Demo.__dict__:
         def end_printString(self, _r):
             return _M_Demo.Printer._op_printString.end(self, _r)
 
+        def printUpperCase(self, s, context=None):
+            return _M_Demo.Printer._op_printUpperCase.invoke(self, ((s, ), context))
+
+        def printUpperCaseAsync(self, s, context=None):
+            return _M_Demo.Printer._op_printUpperCase.invokeAsync(self, ((s, ), context))
+
+        def begin_printUpperCase(self, s, _response=None, _ex=None, _sent=None, context=None):
+            return _M_Demo.Printer._op_printUpperCase.begin(self, ((s, ), _response, _ex, _sent, context))
+
+        def end_printUpperCase(self, _r):
+            return _M_Demo.Printer._op_printUpperCase.end(self, _r)
+
+        def countCharacters(self, s, context=None):
+            return _M_Demo.Printer._op_countCharacters.invoke(self, ((s, ), context))
+
+        def countCharactersAsync(self, s, context=None):
+            return _M_Demo.Printer._op_countCharacters.invokeAsync(self, ((s, ), context))
+
+        def begin_countCharacters(self, s, _response=None, _ex=None, _sent=None, context=None):
+            return _M_Demo.Printer._op_countCharacters.begin(self, ((s, ), _response, _ex, _sent, context))
+
+        def end_countCharacters(self, _r):
+            return _M_Demo.Printer._op_countCharacters.end(self, _r)
+
         @staticmethod
         def checkedCast(proxy, facetOrContext=None, context=None):
             return _M_Demo.PrinterPrx.ice_checkedCast(proxy, '::Demo::Printer', facetOrContext, context)
@@ -71,6 +95,12 @@ if 'PrinterPrx' not in _M_Demo.__dict__:
         def printString(self, s, current=None):
             raise NotImplementedError("servant method 'printString' not implemented")
 
+        def printUpperCase(self, s, current=None):
+            raise NotImplementedError("servant method 'printUpperCase' not implemented")
+
+        def countCharacters(self, s, current=None):
+            raise NotImplementedError("servant method 'countCharacters' not implemented")
+
         def __str__(self):
             return IcePy.stringify(self, _M_Demo._t_PrinterDisp)
 
@@ -79,7 +109,9 @@ if 'PrinterPrx' not in _M_Demo.__dict__:
     _M_Demo._t_PrinterDisp = IcePy.defineClass('::Demo::Printer', Printer, (), None, ())
     Printer._ice_type = _M_Demo._t_PrinterDisp
 
-    Printer._op_printString = IcePy.Operation('printString', Ice.OperationMode.Normal, Ice.OperationMode.Normal, False, None, (), (((), IcePy._t_string, False, 0),), (), None, ())
+    Printer._op_printString = IcePy.Operation('printString', Ice.OperationMode.Normal, Ice.OperationMode.Normal, False, None, (), (((), IcePy._t_string, False, 0),), (), ((), IcePy._t_string, False, 0), ())
+    Printer._op_printUpperCase = IcePy.Operation('printUpperCase', Ice.OperationMode.Normal, Ice.OperationMode.Normal, False, None, (), (((), IcePy._t_string, False, 0),), (), ((), IcePy._t_string, False, 0), ())
+    Printer._op_countCharacters = IcePy.Operation('countCharacters', Ice.OperationMode.Normal, Ice.OperationMode.Normal, False, None, (), (((), IcePy._t_string, False, 0),), (), ((), IcePy._t_int, False, 0), ())
 
     _M_Demo.Printer = Printer
     del Printer

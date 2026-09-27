@@ -15,4 +15,14 @@ print(rep)
 rep = printer2.printString("Hello World from printer2!")
 print(rep)
 
+rep = printer1.printUpperCase("Middleware from printer1!")
+print(rep)
+rep = printer2.printUpperCase("Middleware from printer2!")
+print(rep)
+
+count = printer1.countCharacters("Hello World from printer1!")
+print(count)
+count = printer2.countCharacters("Hello World from printer2!")
+print(count)
+
 communicator.waitForShutdown()

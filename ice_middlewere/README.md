@@ -24,3 +24,16 @@ sudo apt-get install python3-zeroc-ice
 sudo apt-get install zeroc-ice-compilers
 ```
 Note: This code is exactly as in Example 3.21 of Maarten van Steen's book.
+
+## Additional operations
+
+The `Printer` interface also provides two additional remote operations:
+
+- `printUpperCase`: prints and returns a string in uppercase.
+- `countCharacters`: returns the number of characters in a string.
+
+After changing `Printer.ice`, regenerate the Python binding with:
+
+```bash
+slice2py Printer.ice
+```

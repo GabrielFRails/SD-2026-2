@@ -9,6 +9,14 @@ class PrinterI(Demo.Printer):
         print(self.t, s)
         return s + "*"
 
+    def printUpperCase(self, s, current=None):
+        result = s.upper()
+        print(self.t, result)
+        return result
+
+    def countCharacters(self, s, current=None):
+        return len(s)
+
 communicator = Ice.initialize(sys.argv) 
 
 adapter = communicator.createObjectAdapterWithEndpoints("SimpleAdapter", "default -p 5678")

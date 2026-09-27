@@ -8,4 +8,6 @@ printer = Demo.PrinterPrx.checkedCast(base)
 if not printer:
     raise RuntimeError("Invalid proxy")
 
-printer.printString("Hello World!")
+print(printer.printString("Hello World!"))
+print(printer.printUpperCase("Middleware with Ice"))
+print(printer.countCharacters("Middleware with Ice"))
