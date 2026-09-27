@@ -2,7 +2,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-import client
+import client_multi_thread as client
 
 
 class SendRequestsTest(unittest.TestCase):

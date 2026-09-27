@@ -8,7 +8,7 @@ import statistics
 from threading import Thread
 import time
 
-import client
+import client_single_thread as client
 
 
 PAIRS = ["USDBRL", "EURBRL", "CNYBRL"]
