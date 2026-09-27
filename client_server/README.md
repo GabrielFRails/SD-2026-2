@@ -1,215 +1,138 @@
-# ASR4 - Servidor de cotacao FX spot
+# Cliente-servidor de cotacao FX spot
 
-Esta atividade implementa um sistema cliente-servidor TCP para cotacoes simples de FX spot.
-O dominio escolhido foi cambio contra BRL, usando pares conhecidos do mercado financeiro:
+Este diretorio reune as duas versoes do mesmo sistema TCP: a versao
+**single-thread da ASR4** e a versao **multithread da ASR5**. Os arquivos
+compartilhados, como `constCS.py`, `Makefile`, `benchmark.py` e este README,
+existem apenas uma vez.
 
-- `USDBRL`
-- `EURBRL`
-- `CNYBRL`
+## Versoes disponiveis
 
-O servidor mantem uma tabela mockada com 10 ticks de mercado. A cada requisicao de cotacao
-ou conversao, ele percorre essa tabela para retornar precos levemente diferentes, simulando
-movimento de mercado.
+| Versao | Cliente | Servidor |
+| --- | --- | --- |
+| Single-thread (ASR4) | `client_single_thread.py` | `server_single_thread.py` |
+| Multithread (ASR5) | `client_multi_thread.py` | `server_multi_thread.py` |
 
-## Arquitetura
+O servidor single-thread processa uma conexao por vez. No servidor multithread,
+a thread principal recebe as conexoes e cria uma thread para processar cada
+requisicao. O cliente multithread aceita `--num-threads` e envia uma requisicao
+por thread.
 
-O sistema usa sockets TCP da biblioteca padrao do Python:
+O dominio usa os pares `USDBRL`, `EURBRL` e `CNYBRL` e oferece as operacoes
+`quote`, `convert`, `settlement` e `market`. As mensagens sao JSON sobre TCP.
 
-- `server.py`: recebe requisicoes, executa a operacao remota e devolve uma resposta.
-- `client.py`: monta a requisicao, envia para o servidor e imprime a resposta.
-- `constCS.py`: centraliza host e porta.
+## Configuracao
 
-As mensagens sao enviadas em JSON para deixar o protocolo simples e legivel.
-
-## Operacoes remotas
-
-O servidor oferece quatro operacoes:
-
-### 1. Cotacao spot
-
-Calcula o valor financeiro de uma compra ou venda spot (d+2).
-
-Exemplo de requisicao:
-
-```json
-{
-  "operation": "quote",
-  "pair": "USDBRL",
-  "side": "buy",
-  "notional": 10000
-}
-```
-
-Campos principais da resposta:
-
-- `price`: preco usado na cotacao.
-- `settlement_date`: data de liquidacao spot D+2.
-- `total`: valor total estimado na moeda de contraparte.
-
-### 2. Conversao
-
-Converte um valor usando a taxa media entre bid e ask.
-
-Exemplo:
-
-```json
-{
-  "operation": "convert",
-  "pair": "CNYBRL",
-  "amount": 25000
-}
-```
-
-### 3. Liquidacao spot
-
-Calcula a data de liquidacao D+2, pulando sabado e domingo.
-
-Exemplo:
-
-```json
-{
-  "operation": "settlement",
-  "trade_date": "2026-09-18"
-}
-```
-
-### 4. Mercado
-
-Lista os pares disponiveis e a quantidade de ticks mockados.
-
-Exemplo:
-
-```json
-{
-  "operation": "market"
-}
-```
-
-## Como executar localmente
-
-Em um terminal, inicie o servidor:
+Entre no diretorio e crie o arquivo local de configuracao:
 
 ```bash
-python3 server.py
+cd client_server
+cp .env.example .env
 ```
 
-Em outro terminal, envie requisicoes com o cliente:
+As variaveis de rede sao:
+
+- `FX_HOST`: endereco do servidor usado pelo cliente; localmente, use `127.0.0.1`.
+- `FX_BIND_HOST`: interface em que o servidor escuta; `0.0.0.0` aceita conexoes externas.
+- `FX_PORT`: porta TCP compartilhada pelo cliente e pelo servidor.
+
+O `Makefile` carrega `.env` automaticamente. Para AWS, configure `FX_HOST` com
+o IP privado ou DNS da maquina servidora e mantenha a mesma porta nas duas
+maquinas. As variaveis `SSH_*` do `.env.example` sao usadas apenas pelos alvos
+de deploy (`make deploy-all` ou `make deploy-N`).
+
+## Execucao normal
+
+Inicie uma das versoes do servidor:
 
 ```bash
-python3 client.py quote --pair USDBRL --side buy --notional 10000
-python3 client.py quote --pair EURBRL --side sell --notional 5000
-python3 client.py convert --pair CNYBRL --amount 25000
-python3 client.py settlement --trade-date 2026-09-18
-python3 client.py market
+make server-single
+make server-multi
 ```
 
-Para ver exemplos de requisicao:
+`make server` e um alias para `make server-multi`.
 
-```bash
-python3 client.py --examples
-```
-
-Tambem e possivel enviar um JSON completo:
-
-```bash
-python3 client.py --raw '{"operation":"quote","pair":"EURBRL","side":"buy","notional":15000}'
-```
-
-## Como executar na AWS
-
-Por padrao, o servidor escuta em `0.0.0.0` e o cliente conecta em `127.0.0.1`.
-Para usar duas instancias EC2, execute o servidor em uma instancia e informe o IP privado
-dessa instancia ao cliente:
-
-```bash
-FX_HOST=IP_PRIVADO_DO_SERVIDOR python3 client.py quote --pair USDBRL --side buy --notional 10000
-```
-
-Se precisar alterar a porta:
-
-```bash
-FX_PORT=5678 python3 server.py
-FX_HOST=IP_PRIVADO_DO_SERVIDOR FX_PORT=5678 python3 client.py market
-```
-
-### Variaveis de ambiente
-
-O projeto usa tres variaveis para configurar rede sem alterar o codigo:
-
-- `FX_HOST`: usado apenas pelo cliente. Define o destino das requisicoes, ou seja,
-  o IP ou hostname do servidor FX.
-- `FX_BIND_HOST`: usado apenas pelo servidor. Define em qual interface de rede o
-  servidor vai escutar.
-- `FX_PORT`: usado pelo cliente e pelo servidor. Define a porta TCP.
-
-Em testes locais, o cliente pode usar `FX_HOST=127.0.0.1`, que e o proprio computador.
-
-Na AWS, o cliente normalmente usa `FX_HOST=IP_PRIVADO_DO_SERVIDOR`, porque ele precisa
-se conectar a outra instancia EC2.
-
-O servidor normalmente usa `FX_BIND_HOST=0.0.0.0`, que significa "escutar em todas as
-interfaces disponiveis". Isso permite que ele aceite conexoes vindas de outra EC2,
-desde que o Security Group permita a porta configurada.
-
-Exemplo comum na instancia servidora:
-
-```bash
-FX_BIND_HOST=0.0.0.0 FX_PORT=5678 python3 server.py
-```
-
-Exemplo comum na instancia cliente:
-
-```bash
-FX_HOST=IP_PRIVADO_DO_SERVIDOR FX_PORT=5678 python3 client.py market
-```
-
-## Atalhos com Makefile
-
-O projeto tambem possui um `Makefile` para facilitar os testes locais e na AWS.
-
-Para ver todos os comandos disponiveis:
-
-```bash
-make help
-```
-
-Para iniciar o servidor:
-
-```bash
-make server
-```
-
-Para executar os testes manuais principais contra `localhost`:
-
-```bash
-make test-all
-```
-
-Para apontar o cliente para uma instancia EC2:
-
-```bash
-make test-all FX_HOST=IP_PRIVADO_DO_SERVIDOR
-```
-
-Tambem e possivel executar operacoes individuais:
+Em outro terminal, execute as operacoes do cliente multithread (uma thread por
+padrao):
 
 ```bash
 make market
 make quote PAIR=USDBRL SIDE=buy NOTIONAL=10000
-make quote-eur
 make convert-cny AMOUNT=25000
 make settlement TRADE_DATE=2026-09-18
 ```
 
-Se quiser usar outra porta:
+Para criar varias requisicoes simultaneas diretamente:
 
 ```bash
-make server FX_PORT=5679
-make market FX_HOST=IP_PRIVADO_DO_SERVIDOR FX_PORT=5679
+python3 client_multi_thread.py market --num-threads 20
 ```
 
-## Observacoes
+Para usar explicitamente o cliente single-thread:
 
-Esta versao e single-threaded, como base da ASR4. Ela aceita varios clientes em sequencia,
-mas processa uma requisicao por vez. Essa caracteristica sera util para comparar desempenho
-na ASR5, quando o servidor e o cliente forem evoluidos para usar threads.
+```bash
+python3 client_single_thread.py market
+```
+
+Use `make help` para ver todos os alvos e parametros disponiveis.
+
+## Como rodar os benchmarks
+
+O servidor e o benchmark devem rodar em terminais diferentes. Cada alvo de
+benchmark acrescenta medicoes detalhadas em `results/requests.csv` e resumos
+em `results/summary.csv`.
+
+### 1. Cliente e servidor single-thread
+
+No terminal do servidor:
+
+```bash
+make server-single
+```
+
+No terminal do cliente:
+
+```bash
+make benchmark-single
+```
+
+### 2. Cliente single-thread e servidor multithread
+
+Pare o servidor anterior e inicie:
+
+```bash
+make server-multi
+```
+
+Em outro terminal:
+
+```bash
+make benchmark-server-multi
+```
+
+### 3. Cliente e servidor multithread
+
+Mantenha `make server-multi` em execucao e, no terminal do cliente, rode:
+
+```bash
+make benchmark-multi
+```
+
+Os parametros do experimento podem ser sobrescritos na chamada:
+
+```bash
+make benchmark-multi REQUESTS=5000 CONCURRENCY=50 REPETITIONS=5 SEED=42
+```
+
+Para executar contra outra maquina, altere `FX_HOST` no `.env` ou informe-o na
+linha de comando:
+
+```bash
+make benchmark-multi FX_HOST=IP_PRIVADO_DO_SERVIDOR
+```
+
+## Validacao
+
+```bash
+make compile
+make test-client
+```
