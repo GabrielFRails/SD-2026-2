@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package unitconverter;
+
+service UnitConverterService {
+    rpc Convert (ConvertRequest) returns (ConvertResponse) {}
+    rpc ConvertBatch (BatchConvertRequest) returns (BatchConvertResponse) {}
+    rpc GetSupportedUnits (Empty) returns (SupportedUnitsResponse) {}
+}
+
+message Empty {}
+
+message ConvertRequest {
+    double value = 1;
+    string from_unit = 2;
+    string to_unit = 3;
+}
+
+message ConvertResponse {
+    double original_value = 1;
+    double converted_value = 2;
+    string from_unit = 3;
+    string to_unit = 4;
+    string category = 5;
+    string formatted = 6;
+    string served_by = 7;
+}
+
+message BatchConvertRequest {
+    repeated ConvertRequest items = 1;
+}
+
+message BatchConvertResponse {
+    repeated ConvertResponse results = 1;
+    string served_by = 2;
+}
+
+message UnitCategory {
+    string category = 1;
+    repeated string units = 2;
+}
+
+message SupportedUnitsResponse {
+    repeated UnitCategory categories = 1;
+    string served_by = 2;
+}

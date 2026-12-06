@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package calculator;
+
+service CalculatorService {
+    rpc Calculate (CalcRequest) returns (CalcResponse) {}
+    rpc Statistics (StatsRequest) returns (StatsResponse) {}
+}
+
+message CalcRequest {
+    string operation = 1; // add, sub, mul, div, pow, mod, sqrt
+    double a = 2;
+    double b = 3;
+}
+
+message CalcResponse {
+    string operation = 1;
+    double a = 2;
+    double b = 3;
+    double result = 4;
+    string expression = 5;
+    string served_by = 6;
+}
+
+message StatsRequest {
+    repeated double values = 1;
+}
+
+message StatsResponse {
+    int32 count = 1;
+    double sum = 2;
+    double mean = 3;
+    double median = 4;
+    double min = 5;
+    double max = 6;
+    double std_dev = 7;
+    string served_by = 8;
+}
